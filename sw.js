@@ -1,15 +1,15 @@
 /* Lidymodas — service worker: abre rápido e funciona offline depois da 1ª visita.
    Estratégia: rede primeiro para a página (preços sempre frescos quando há internet),
    cache como reserva offline; arquivos do app (ícones/manifest) em cache. */
-const CACHE = "lidymodas-v1";
+const CACHE = "lidymodas-v2";
 const CORE = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
-  "./icon-192.png",
-  "./icon-512.png",
-  "./icon-maskable-512.png",
-  "./apple-touch-icon.png",
+  "./icon-192-v2.png",
+  "./icon-512-v2.png",
+  "./icon-maskable-512-v2.png",
+  "./apple-touch-icon-v2.png",
   "./preview.jpg"
 ];
 
@@ -51,18 +51,16 @@ self.addEventListener("fetch", (e) => {
     return;
   }
 
-  // Demais arquivos do app: cache primeiro, rede como reserva.
+  // Arquivos do app: rede primeiro (ícone/logo sempre atual), cache offline.
   e.respondWith(
-    caches.match(req, { ignoreSearch: true }).then(
-      (hit) =>
-        hit ||
-        fetch(req).then((res) => {
-          if (res && res.status === 200) {
-            const copy = res.clone();
-            caches.open(CACHE).then((c) => c.put(req, copy));
-          }
-          return res;
-        })
-    )
+    fetch(req)
+      .then((res) => {
+        if (res && res.status === 200) {
+          const copy = res.clone();
+          caches.open(CACHE).then((c) => c.put(req, copy));
+        }
+        return res;
+      })
+      .catch(() => caches.match(req, { ignoreSearch: true }))
   );
 });
