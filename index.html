@@ -1235,16 +1235,21 @@ if(o.fPrice!==undefined)fPrice=o.fPrice;if(o.onlyFav!==undefined)onlyFav=o.onlyF
 function add(t,me){var d=document.createElement("div");d.className="lc-msg "+(me?"lc-me":"lc-bot");d.textContent=t;body.appendChild(d);body.scrollTop=body.scrollHeight}
 function norm(t){return t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"")}
 function reply(q){var t=norm(q);
-if(/vestido/.test(t))return "Temos vestidos lindos na vitrine 💗 Toca em Vitrine e filtra por Vestidos que tu vê todos com preço. Quer que eu te mostre os mais vendidos?";
-if(/horario|abre|fecha|funciona/.test(t))return "A loja abre de segunda a sábado, das 9h às 12h30 e das 14h às 20h 🕘 Fica na Av. Presidente Getúlio Vargas, 4972, aqui em Alvorada.";
+var cats=[["macacao","macacão"],["short","short"],["vestido","vestido"],["blusa","blusa"],["body","body"],["calca","calça"],["saia","saia"],["praia","moda praia"],["biquini","biquíni"],["conjunto","conjunto"],["cropped","cropped"]];
+for(var i=0;i<cats.length;i++){if(t.indexOf(cats[i][0])>-1){var found=(typeof P!=="undefined"?P:[]).filter(function(x){return norm(x.n+" "+x.c).indexOf(cats[i][0])>-1}).slice(0,4);
+if(found.length)return "Tem sim, linda! 💗 Olha o que temos de "+cats[i][1]+":\n"+found.map(function(x){return "• "+x.n+" — R$ "+x.p.toFixed(2).replace(".",",")+(x.m?" ("+x.m+")":"")}).join("\n")+"\nQuer que eu separe algum pra ti ou prefere ver na vitrine?";
+return "De "+cats[i][1]+" a gente tá sem peça na vitrine agora 💗 Mas posso te mostrar outras opções parecidas, quer?"}}
+if(/horario|que horas|abre|fecha/.test(t))return "A loja abre de segunda a sábado, das 9h às 12h30 e das 14h às 20h 🕘 Fica na Av. Presidente Getúlio Vargas, 4972, aqui em Alvorada.";
 if(/frete|entrega|entregar/.test(t))return "Tem frete grátis em compras acima de R$ 199 🚚 Abaixo disso a gente combina a entrega pelo WhatsApp. E com o cupom LIDY10 tu ganha 10% OFF na primeira compra acima de R$ 100!";
 if(/troca|trocar|devol/.test(t))return "A troca é em até 7 dias, com etiqueta e sem uso, direto na loja 💗 Sem burocracia.";
-if(/preco|valor|custa|quanto/.test(t))return "Os preços estão em cada peça na vitrine, a partir de R$ 25. Me diz o que tu procura que eu te ajudo a achar 💗";
-if(/tamanho|serve|veste|p |m |g |gg/.test(t))return "A maioria das peças tem P, M, G e GG. Se tu me disser teu tamanho, eu te indico as que vestem melhor 💗";
+if(/cupom|desconto|promocao/.test(t))return "Tem sim! 🎁 Cupom LIDY10: 10% OFF na primeira compra acima de R$ 100. É só aplicar na sacola.";
 if(/pix|cartao|pagamento|parcela/.test(t))return "Aceitamos Pix, débito e crédito 💳 O pagamento é confirmado no WhatsApp antes de fechar o pedido, tudo certinho.";
-if(/oi|ola|bom dia|boa tarde|boa noite/.test(t))return "Oi, linda! 💗 Sou a Lidy, da Lidymodas. Tá procurando alguma peça especial hoje?";
+if(/\btamanho\b|\bserve\b|\bveste\b|\btam\b/.test(t))return "A maioria das peças tem P, M, G e GG, e algumas são tamanho único. Me diz a peça que tu quer que eu confirmo o tamanho dela pra ti 💗";
+if(/preco|valor|custa|quanto/.test(t))return "Os preços estão em cada peça na vitrine, a partir de R$ 25. Me diz o que tu procura que eu te passo os valores 💗";
+if(/endereco|onde fica|localizacao/.test(t))return "Ficamos na Av. Presidente Getúlio Vargas, 4972, em Alvorada/RS 📍 Vem nos visitar!";
+if(/^(oi+|ola|bom dia|boa tarde|boa noite)\b/.test(t))return "Oi, linda! 💗 Sou a Lidy, da Lidymodas. Tá procurando alguma peça especial hoje?";
 if(/obrigad|valeu/.test(t))return "Imagina, foi um prazer 💗 Qualquer coisa é só chamar, tô aqui 24h pra ti.";
-return "Entendi 💗 Posso te ajudar com peças, preços, tamanhos, entrega e troca. Se quiser falar com a loja, toca no botão do WhatsApp que a gente continua por lá."}
+return "Entendi 💗 Me diz a peça que tu procura — vestido, macacão, short, blusa... — que eu te mostro o que temos com preço. Também ajudo com entrega, troca e horário."}
 function send(q){if(!q.trim())return;add(q,true);setTimeout(function(){add(reply(q))},650)}
 fab.addEventListener("click",function(){chat.classList.toggle("on");if(!opened){opened=true;add("Oi, linda! 💗 Sou a Lidy, atendente da Lidymodas. Posso te mostrar peças, tirar dúvida de tamanho, entrega e troca. O que tu tá procurando hoje?")}input.focus()});
 document.getElementById("lidyClose").addEventListener("click",function(){chat.classList.remove("on")});
