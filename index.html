@@ -1286,6 +1286,48 @@ function lidyBrain(raw){
  const reply=(text,items)=>{if(items&&items.length)lastItems=items;return{text,items:items||[]}};
  if(/^\s*(oi|ola|opa|bom dia|boa tarde|boa noite)\b/.test(q))
   return reply("Oi! Sou a Lidy, da Lidymodas 💗 Posso te mostrar as peças da coleção com preço e tamanho, falar do cupom, da entrega e da troca. O que tu tá procurando?");
+ // Atendimento real antes de produto: objeto esquecido, problema, pedido, humano etc.
+ const WA_LOJA="WhatsApp da loja (51) 98211-5846", END_LOJA="Av. Presidente Getúlio Vargas, 4972, em Alvorada/RS", HOR_LOJA="segunda a sábado, das 9h às 12h30 e das 14h às 20h";
+ const objetoPerdido=["carteira","celular","telefone","chave","chaves","bolsa","mochila","documento","documentos","identidade","rg","oculos","guarda chuva","guarda-chuva","sacola","cartao","relogio","anel","alianca","brinco","colar","pulseira","chapeu","bone","casaco","jaqueta","blusa","camiseta","vestido","sapato","tenis","chinelo","sandalia","perfume","maquiagem","batom","carregador","fone","airpods","caderno","livro","brinquedo","chupeta","mamadeira","fralda","carrinho de bebe","dinheiro","envelope","pacote","presente","remedio","carteirinha","cnh","passaporte"];
+ const verboPerda=has(q,"deixei","esqueci","perdi","perdemos","ficou ai","ficou na loja","ficou no provador","deixaram","esqueceram","achei","encontrei","caiu ai","caiu na loja","sumiu");
+ if(verboPerda&&(objetoPerdido.some(o=>q.includes(o))||has(q,"algo ai","alguma coisa ai","meu item","meus pertences","pertence","pertences","provador"))){
+  const achou=has(q,"achei","encontrei");
+  return reply((achou?"Muito obrigada por avisar! 🙏 ":"Ai, sinto muito por isso! 🙏 ")+"Vou deixar registrado aqui pra equipe verificar na loja com cuidado. Pra ajudar a identificar, me conta como é o item (cor, modelo ou algum detalhe) e mais ou menos quando tu esteve na loja. E chama também no "+WA_LOJA+" pra combinarem a retirada: "+END_LOJA+", "+HOR_LOJA+". Não te preocupa, a gente te ajuda a resolver.");
+ }
+ if(has(q,"defeito","rasgou","descosturou","manchado","mancha na peca","veio errado","veio errada","peca errada","produto errado","qualidade ruim","reclamacao","reclamar","problema com a peca","problema com minha compra","problema com o pedido","nao gostei da peca","arrependi")){
+  return reply("Poxa, sinto muito por isso 🙏 Não é essa a experiência que a gente quer pra ti. Manda uma foto da peça e conta o que aconteceu no "+WA_LOJA+", que a equipe resolve contigo da melhor forma. Se preferir passar na loja, estamos na "+END_LOJA+", "+HOR_LOJA+".");
+ }
+ if(has(q,"meu pedido","cade meu pedido","cade minha compra","cade minha encomenda","minha encomenda","status do pedido","rastreio","rastrear","chegou meu pedido","pedido chegou","ja chegou","encomenda chegou")){
+  return reply("Consigo te ajudar a conferir 💗 Por aqui eu não tenho acesso ao andamento dos pedidos, então chama no "+WA_LOJA+" com teu nome e o que tu comprou, que a equipe verifica na hora pra ti. A loja fica na "+END_LOJA+", "+HOR_LOJA+".");
+ }
+ if(has(q,"falar com a dona","falar com o dono","falar com atendente","falar com uma atendente","falar com humano","pessoa de verdade","atendente humano","responsavel pela loja","gerente","quero falar com alguem","falar com alguem da loja")){
+  return reply("Claro! Pra falar direto com a equipe da loja, chama no "+WA_LOJA+" 📲 Lá elas te atendem pessoalmente. O horário da loja é "+HOR_LOJA+".");
+ }
+ if(has(q,"aberta agora","aberto agora","ta aberta","ta aberto","estao abertos","esta aberta","esta aberto","funcionando agora","abriu hoje","abre hoje","fechada agora","fechado agora")){
+  let aberta=false,detalhe="";
+  try{
+   const parts=new Intl.DateTimeFormat("pt-BR",{timeZone:"America/Sao_Paulo",weekday:"short",hour:"2-digit",minute:"2-digit",hour12:false}).formatToParts(new Date());
+   const wd=(parts.find(x=>x.type==="weekday")||{}).value||"";
+   const hh=parseInt((parts.find(x=>x.type==="hour")||{}).value||"0",10)%24;
+   const mm=parseInt((parts.find(x=>x.type==="minute")||{}).value||"0",10);
+   const mins=hh*60+mm;
+   aberta=!/dom/.test(wd)&&((mins>=540&&mins<750)||(mins>=840&&mins<1200));
+   detalhe=" Agora são "+String(hh).padStart(2,"0")+"h"+(mm?String(mm).padStart(2,"0"):"")+" aqui em Alvorada.";
+  }catch(e){}
+  return reply((aberta?"Tá aberta sim! 💗":"Neste momento a loja física está fechada 🙏")+detalhe+" Nosso horário é "+HOR_LOJA+", na "+END_LOJA+". E aqui comigo tu pode ver as peças e montar tua sacola a qualquer hora.");
+ }
+ if(has(q,"estacionamento","estacionar","onde paro o carro","parar o carro","vaga pra carro","vaga para carro")){
+  return reply("Sobre estacionamento, não quero te passar informação errada 🙏 Confirma rapidinho no "+WA_LOJA+" que a equipe te orienta direitinho. A loja fica na "+END_LOJA+".");
+ }
+ if(has(q,"roupa usada","roupas usadas","compram roupa","compra roupa usada","brecho","vender minha roupa","vender minhas roupas","consignado","desapego")){
+  return reply("Por aqui a gente vende as peças novas da coleção, não compramos roupa usada nem trabalhamos como brechó, tá? 🙏 Se quiser confirmar com a dona ou ver as novidades da loja, chama no "+WA_LOJA+".");
+ }
+ if(has(q,"vaga de emprego","tem vaga","vagas","emprego","curriculo","contratando","trabalhar ai","trabalhar na loja","oportunidade de trabalho")){
+  return reply("Que bom teu interesse em trabalhar com a gente! 💗 Eu não tenho informação de vaga aberta no momento, então manda teu currículo e te apresenta no "+WA_LOJA+", que a dona te responde direitinho.");
+ }
+ if(has(q,"entrega hoje","entregam hoje","chega hoje","motoboy hoje","entregar hoje","receber hoje")){
+  return reply("Entrega pra hoje depende da confirmação da equipe, tá? Chama no "+WA_LOJA+" com teu endereço e as peças que tu quer, que elas confirmam na hora. Se preferir, tu também pode retirar na loja: "+END_LOJA+", "+HOR_LOJA+". E o frete é grátis em pedidos acima de R$ 199.");
+ }
  if(has(q,"cupom","desconto","promocao","promo "))
   return reply("Temos o cupom LIDY10: 10% OFF na primeira compra acima de R$ 100. É só digitar LIDY10 na sacola e tocar em aplicar. Ele não é cumulativo com outras promoções.");
  if(has(q,"troca","trocar","devolver","devolucao","nao servir","nao serviu"))
