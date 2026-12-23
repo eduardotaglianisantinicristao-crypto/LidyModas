@@ -1277,13 +1277,13 @@ if(o.fPrice!==undefined)fPrice=o.fPrice;if(o.onlyFav!==undefined)onlyFav=o.onlyF
 (function(){
 "use strict";
 const chat=document.getElementById('lidy2Chat'),msgs=document.getElementById('lidy2Msgs'),fab=document.getElementById('lidy2Fab');
-let started=false;
+let started=false,fallbacks=0,absentCount=0,lastItems=[];
 const has=(q,...ws)=>ws.some(w=>q.includes(w));
 function sizeLabel(p){return p.m?p.m:"Tamanhos: "+SZ(p).join(", ")}
 function fmt(i){const p=P[i];return "• "+p.n+" — "+R(p.p)+" ("+sizeLabel(p)+")"}
 function lidyBrain(raw){
  const q=" "+norm(raw).replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ")+" ";
- const reply=(text,items)=>({text,items:items||[]});
+ const reply=(text,items)=>{if(items&&items.length)lastItems=items;return{text,items:items||[]}};
  if(/^\s*(oi|ola|opa|bom dia|boa tarde|boa noite)\b/.test(q))
   return reply("Oi! Sou a Lidy, da Lidymodas 💗 Posso te mostrar as peças da coleção com preço e tamanho, falar do cupom, da entrega e da troca. O que tu tá procurando?");
  if(has(q,"cupom","desconto","promocao","promo "))
@@ -1292,6 +1292,8 @@ function lidyBrain(raw){
   return reply("Pode trocar sim: a troca é em até 7 dias, com a etiqueta e sem uso. É só falar com a loja no WhatsApp (51) 98211-5846 pra combinar. Se ficar na dúvida do tamanho antes de fechar, me pergunta que eu te mostro as opções.");
  if(has(q,"entrega","entregar","frete","envio","enviar","retirar","retirada","receber em casa"))
   return reply("Tu pode retirar na loja, na Av. Presidente Getúlio Vargas, 4972, em Alvorada, ou combinar a entrega pelo WhatsApp da loja. E o frete é grátis em pedidos acima de R$ 199; abaixo disso, a gente combina no WhatsApp.");
+ if(has(q,"domingo"))
+  return reply("A loja física abre de segunda a sábado, das 9h às 12h30 e das 14h às 20h. No domingo ela não abre, mas aqui comigo tu pode olhar as peças e montar tua sacola a qualquer hora 💗");
  if(has(q,"horario","que horas","abre","fecha","aberto","funcionamento"))
   return reply("A loja abre de segunda a sábado, das 9h às 12h30 e das 14h às 20h. Fica na Av. Presidente Getúlio Vargas, 4972, em Alvorada/RS.");
  if(has(q,"endereco","onde fica","localizacao","como chego"))
@@ -1304,15 +1306,104 @@ function lidyBrain(raw){
   return reply("É fácil: adiciona as peças na sacola aqui no site, aplica o cupom LIDY10 se for tua primeira compra acima de R$ 100, e finaliza pelo WhatsApp da loja pra combinar pagamento e entrega ou retirada.");
  if(has(q,"obrigad","valeu","tchau"))
   return reply("Imagina! Se precisar de mais alguma peça ou tiver dúvida de tamanho, é só chamar. 💗");
+ if(has(q,"quem e voce","seu nome","voce e robo","voce e uma ia","atendimento automatico"))
+  return reply("Sou a Lidy, o atendimento da Lidymodas 💗 Eu te mostro as peças reais da coleção com preço e tamanho, e ajudo com cupom, entrega e troca. Quer ver vestidos, blusas ou bodies?");
+ if(has(q,"domingo"))
+  return reply("A loja física abre de segunda a sábado, das 9h às 12h30 e das 14h às 20h. No domingo ela não abre, mas aqui comigo tu pode olhar as peças e montar tua sacola a qualquer hora 💗");
+ if(has(q,"novidade","lancamento","chegou","colecao nova"))
+  return reply("Olha alguns destaques da coleção atual:\n"+[0,11,15,25].map(fmt).join("\n")+"\nQuer que eu te mostre uma categoria específica, tipo vestidos ou bodies?",[0,11,15,25]);
+ if(has(q,"estoque","disponivel","ainda tem","pronta entrega"))
+  return reply("As peças são selecionadas e costumam ter poucas unidades por modelo. Me diz qual peça tu quer que eu te mostro aqui, e a disponibilidade certinha a loja confirma no WhatsApp (51) 98211-5846.");
+ if(has(q,"presente","presentear"))
+  return reply("Pra presente, eu iria numa peça fácil de acertar, tipo uma manta/lenço ou um vestido 💗 Olha essas opções:\n"+[25,0,9,11].map(fmt).join("\n")+"\nQuer que eu filtre por algum valor ou tamanho?",[25,0,9,11]);
+ if(has(q,"festa","formatura","casamento","aniversario","look pra noite","look para noite"))
+  return reply("Pra uma ocasião especial, olha essas opções mais elegantes da coleção:\n"+[0,11,7,10].map(fmt).join("\n")+"\nQuer que eu te mostre mais vestidos?",[0,11,7,10]);
+ if(has(q,"mostra mais","mostrar mais","mais opcoes","outras opcoes"))
+  return reply("Claro! Olha mais essas opções da coleção:\n"+[4,8,13,17].map(fmt).join("\n")+"\nSe me disser a categoria ou o tamanho, eu afino a busca pra ti.",[4,8,13,17]);
+ // Categorias que a Lidymodas NÃO trabalha: responder com naturalidade, sem fingir que tem
+ const naoTrabalha=[
+  [["masculin","roupa de homem","para homem","pra homem","cueca","camisa masculina","bermuda masculina","sunga","terno","gravata","sapato masculino","camiseta masculina","short masculino","calca masculina"],"roupa masculina a gente não trabalha, não 🙏 A Lidymodas é só moda feminina. Se for pra ti ou pra presentear uma mulher, olha o que temos de bonito:",[0,11,15]],
+  [["bebe","enxoval","fralda","recem nascido","body de bebe"],"roupinha de bebê a gente não tem por aqui 👶 Nosso foco é moda feminina adulta. Se quiser ver algo pra ti, olha esses destaques:",[0,12,25]],
+  [["infantil","crianca","kids","roupa de menina","roupa de menino","menina","menino"],"moda infantil a gente não trabalha, tá? A loja é voltada pra mulher adulta. Pra ti, olha o que tá lindo na coleção:",[4,11,19]],
+  [["calcado","sapato","sapatilha","bota","salto alto","scarpin","tenis","chinelo","sandalia","rasteirinha","plataforma","anabela","mocassim","salto","havaianas"],"calçados a gente não vende por aqui 👠 Somos só roupas e acessórios femininos, tipo mantas e lenços. Olha o que combina com um look completo:",[25,0,11]],
+  [["gestante","maternidade","gravida"],"linha gestante específica a gente não trabalha. Mas temos peças soltinhas e confortáveis, tipo os vestidos longos de crepinho e as pantalonas, que muita cliente ama:",[0,15,16]],
+  [["maquiagem","cosmetico","batom","perfumaria","skincare"],"maquiagem e cosméticos a gente não vende, não 💄 Aqui é moda feminina: vestidos, blusas, bodies, calças, praia e acessórios. Olha esses destaques:",[0,8,25]],
+  [["joia","bijuteria","brinco","colar","pulseira","relogio","oculos","cinto","chapeu","bone","bolsa","mochila","carteira","luva","tiara","presilha"],"joias e bijuterias a gente não trabalha. De acessório, o que temos são mantas e lenços estampados — e as roupas, claro. Olha:",[25,11,15]],
+  [["pet","cachorro","gato","racao"],"produtos pet a gente não tem por aqui 🐾 Somos uma loja de moda feminina. Se quiser aproveitar e ver um look pra ti, olha esses:",[0,11,19]],
+  [["toalha","lencol","roupa de cama","cortina","edredom","cobertor"],"roupa de casa/cama a gente não vende por aqui 🏠 Somos moda feminina. De tecido gostoso pra ti, olha as mantas e lenços e esses looks:",[25,0,24]],
+  [["academia","fitness","roupa de treino","top de academia"],"linha fitness/academia a gente não trabalha. Pra um look confortável do dia a dia, olha os bodies, shorts e camisetas que temos:",[12,19,23]]
+ ];
+ for(const [keys,msg,alt] of naoTrabalha){
+  if(keys.some(k=>q.includes(k))){
+   return reply("Então, "+msg+"\n"+alt.map(fmt).join("\n")+"\nQuer que eu te mostre alguma dessas categorias com mais calma?",alt);
+  }
+ }
  const absent=[["macacao","macacão",[11,0,15]],["corset","corset",[12,13,14]],["espartilho","espartilho",[12,13,14]],["pijama","pijama",[23,24]],["tenis","tênis",[10,11]],["chinelo","chinelo",[21,22]],["sandalia","sandália",[7,21]],["legging","legging",[15,17,19]],["calcinha","calcinha",[21,22]],["sutia","sutiã",[12,13]],["bolsa","bolsa",[25,11]],["perfume","perfume",[25,9]]];
  for(const [key,label,alt] of absent){
   if(q.includes(" "+key)||q.includes(key+"s ")){
-   return reply("Não temos "+label+" no catálogo da Lidymodas. Mas olha essas opções que podem te atender:\n"+alt.map(fmt).join("\n")+"\nQuer que eu te mostre mais alguma categoria?",alt);
+   const frases=["Não temos "+label+" no catálogo da Lidymodas. Mas olha essas opções que podem te atender:","Então, "+label+" a gente não tem por aqui 🙏 No lugar, olha o que pode te atender:",""+label.charAt(0).toUpperCase()+label.slice(1)+" não faz parte da nossa coleção atual. Mas essas peças aqui são sucesso:"];
+   return reply(frases[absentCount++%frases.length]+"\n"+alt.map(fmt).join("\n")+"\nQuer que eu te mostre mais alguma categoria?",alt);
   }
  }
- const cats=[["vestido","vestidos"],["blusa","blusas"],["body","bodies"],["bodies","bodies"],["pantalona","calcas"],["calca","calcas"],["short","calcas"],["biquini","praia"],["praia","praia"],["camiseta","casuais"],["casaco","casuais"],["pelucia","casuais"],["manta","acessorios"],["lenco","acessorios"],["acessorio","acessorios"],["conjunto","elegantes"],["cropped","elegantes"],["saia","elegantes"],["jaqueta","casuais"]];
- let cat=null,catWord="";
- for(const [w,c] of cats){if(q.includes(w)){cat=c;catWord=w;break}}
+ // Dicionário amplo de sinônimos/diminutivos/erros comuns -> peças reais ou ponte quando não existe
+ const SYN=[
+  {t:["saida de praia","saida praia"],absent:"saída de praia",alt:[7,21,22],note:"De praia, o que temos é o vestido tomara que caia e a parte de cima de biquíni:"},
+  {t:["calcinha de biquini","parte de baixo do biquini"],absent:"a parte de baixo do biquíni",alt:[21,22,7],note:"Do biquíni, trabalhamos a parte de cima. Olha:"},
+  {t:["top de biquini","parte de cima de biquini","parte de cima do biquini"],idx:[21,22]},
+  {t:["maio","maioo","maiô"],absent:"maiô",alt:[21,22,7],note:"De moda praia, o que temos é a parte de cima de biquíni e o vestido tomara que caia:"},
+  {t:["biquini","biquine","bikini","biquininho","moda praia","praia"],idx:[21,22,7]},
+  {t:["vestido de noiva","noiva","fantasia","cosplay","uniforme","jaleco"],absent:"esse tipo de peça",alt:[0,11,7],note:"Somos moda feminina do dia a dia e ocasiões — olha os vestidos mais elegantes:"},
+  {t:["tomara que caia"],idx:[7]},
+  {t:["vestido longo","vestidao","vestido comprido"],idx:[0,1,2,3]},
+  {t:["vestido curto","vestido curtinho","vestidinho curto"],idx:[4,5,6]},
+  {t:["vestido","vestidinho","vestdio","vesitdo","vestida","crepinho"],idx:[0,1,2,3,4,5,6,7]},
+  {t:["blusa de frio","blusa gola alta","gola alta","trico","blusa de trico"],idx:[8,9,24]},
+  {t:["blusinha","blusa","bluza","blusaozinho"],idx:[8,9,11,23],note:"Blusinha a gente tem nessas opções — e o conjunto com cropped também faz esse papel:"},
+  {t:["camisa","camisa feminina","camisa social"],absent:"camisa",alt:[8,9,10],note:"No lugar, olha as blusas e o look com jaqueta:"},
+  {t:["regata","regatinha","sem manga","blusa sem manga"],absent:"regata",alt:[23,12,8],note:"Pra um look fresquinho, olha as camisetas, bodies e blusas:"},
+  {t:["camiseta","camisetinha","camisetao","t shirt","tshirt","baby look"],idx:[23,8]},
+  {t:["cropped","cropeed","croped","croppd","crop","top cropped","croppedzinho"],idx:[11,12],note:"Cropped a gente tem no conjunto preto de cropped e saia — e os bodies também montam esse look:"},
+  {t:["top","topzinho"],idx:[11,12,21],note:"Top/cropped, olha essas opções:"},
+  {t:["body","bodi","bory","bodysuit","bodinho","decote quadrado","alcinha","body de alcas"],idx:[12,13,14]},
+  {t:["conjunto","conjuntinho","conjuto","conjunto cropped"],idx:[11,10]},
+  {t:["saia","sainha","saia longa","saia midi","saia curta"],idx:[11,0],note:"Saia avulsa a gente não tem, mas o conjunto de cropped e saia é sucesso — olha:"},
+  {t:["calca jeans","jeans","skinny","mom jeans","calca skinny"],idx:[10,15,17],note:"Calça jeans avulsa a gente não tem; o jeans que temos é no look com jaqueta. E as pantalonas são o forte da loja:"},
+  {t:["pantalona","wide leg","wideleg","pantacourt","calca larga","calca soltinha"],idx:[15,16,17,18]},
+  {t:["calca","calssa","calsa","calca feminina"],idx:[15,16,17,18,19,20]},
+  {t:["short","shortinho","shorte","xort","bermuda","bermudinha","short jeans"],idx:[19,20]},
+  {t:["legging","legue","leggingue","calca legging"],absent:"legging",alt:[15,17,19],note:"Pra conforto, olha as pantalonas e shorts:"},
+  {t:["jogger"],absent:"calça jogger",alt:[15,19,20],note:"Olha as pantalonas e shorts, que têm essa pegada confortável:"},
+  {t:["macacao","macaquinho","macacaozinho"],absent:"macacão",alt:[11,0,15],note:"Mas olha o conjunto, o vestido longo e a pantalona, que dão um efeito parecido:"},
+  {t:["jardineira","salopete"],absent:"jardineira",alt:[10,11,15],note:"Olha o look com jaqueta jeans e o conjunto:"},
+  {t:["jaqueta jeans","jaqueta","jaquetinha","jaqeta"],idx:[10,24]},
+  {t:["casaco de pelucia","pelucia","teddy","casaco","casaquinho","cascao"],idx:[24,9,25]},
+  {t:["moletom","moleton","blusao de frio","blusao"],absent:"moletom",alt:[24,9,23],note:"Pra esquentar, olha o casaco de pelúcia e a blusa de tricô:"},
+  {t:["cardigan","cardiga","sueter","sobretudo","trench","colete","kimono","poncho"],absent:"essa peça de sobreposição",alt:[24,9,10,25],note:"De peça quentinha/sobreposição, olha o casaco de pelúcia, o tricô e o look com jaqueta:"},
+  {t:["blazer","terninho","alfaiataria","roupa social","social"],idx:[10,15,8,11],note:"Numa pegada mais social/elegante, olha essas opções:"},
+  {t:["pijama","pijaminha","camisola","baby doll","roupa de dormir"],absent:"pijama/camisola",alt:[23,12,25],note:"Pra ficar confortável em casa, olha as camisetas e bodies:"},
+  {t:["lingerie","lingeri","calcinha","sutia","sutian","fio dental","conjunto de lingerie","roupa intima"],absent:"lingerie/roupa íntima",alt:[12,13,21],note:"O mais próximo que temos são os bodies e a parte de cima de biquíni:"},
+  {t:["meia calca","meia"],absent:"meia/meia-calça",alt:[25,15,24],note:"De acessório quentinho, olha as mantas e lenços:"},
+  {t:["manta","mantinha","lenco","lencinho","cachecol","echarpe","pashmina","acessorio","acessorios"],idx:[25]},
+  {t:["chemise","ciganinha","ombro a ombro","frente unica","jardineira vestido"],absent:"esse modelo específico",alt:[0,8,11],note:"Olha os vestidos e blusas que temos, que seguem essa linha:"},
+  {t:["plus size","plus","tamanho grande","tamanhos grandes","gg"],idx:[14,0,1,15],note:"No GG, o destaque é o body GG — e os vestidos longos são tamanho único, vestem até o 44:"},
+  {t:["duna"],idx:[15,19]},
+  {t:["roupa de frio","inverno","frio"],idx:[24,9,25,8]},
+  {t:["verao","calor","roupa fresquinha","fresquinha"],idx:[4,19,21,7]},
+  {t:["trabalho","escritorio","look trabalho"],idx:[15,8,10,11]},
+  {t:["roupa feminina","feminina","feminino","look","looks"],idx:[0,11,15,8],note:"Olha os destaques da coleção feminina:"}
+ ];
+ const lev=(a,b)=>{const m=a.length,n=b.length;if(Math.abs(m-n)>2)return 9;const d=Array.from({length:m+1},(_,i)=>[i,...Array(n).fill(0)]);for(let j=0;j<=n;j++)d[0][j]=j;for(let i=1;i<=m;i++)for(let j=1;j<=n;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[m][n]};
+ let syn=null;
+ for(const e of SYN){if(e.t.some(t=>q.includes(" "+t+" ")||q.includes(" "+t+"s "))){syn=e;break}}
+ if(!syn){
+  const toksF=q.trim().split(" ").filter(t=>t.length>=5);
+  outer:for(const tok of toksF){for(const e of SYN){for(const t of e.t){if(!t.includes(" ")&&t.length>=5&&lev(tok,t)<=(t.length>=8?2:1)){syn=e;break outer}}}}
+ }
+ if(syn&&syn.absent){
+  const frases=["Então, "+syn.absent+" a gente não trabalha por aqui 🙏 ",""+syn.absent.charAt(0).toUpperCase()+syn.absent.slice(1)+" não temos na Lidymodas, tá? ","Olha, "+syn.absent+" está fora do que a loja vende hoje 🙏 "];
+  return reply(frases[absentCount++%frases.length]+(syn.note||"Mas olha o que temos de verdade na coleção:")+"\n"+syn.alt.map(fmt).join("\n")+"\nQuer que eu te mostre mais alguma categoria feminina?",syn.alt);
+ }
+ let cat=syn?"syn":null,catWord=syn?syn.t[0]:"";
  const colors=[["pret","preto"],["branc","branco"],["verde","verde"],["magenta","magenta"],["pessego","pêssego"],["laranja","laranja"],["caramelo","caramelo"],["azul","azul"],["rosa","rosa"],["vermelh","vermelho"],["off","off-white"],["tropical","tropical"],["estampad","estampado"],["neutro","neutro"]];
  let color=null,colorLabel="";
  for(const [root,label] of colors){if(q.includes(root)){color=root;colorLabel=label;break}}
@@ -1320,10 +1411,7 @@ function lidyBrain(raw){
  const sm=q.match(/\b(pp|gg|p|m|g)\b/);
  if(sm)size=sm[1].toUpperCase();
  if(q.includes("unico"))size="único";
- let idx=P.map((p,i)=>i);
- if(cat){const roots={short:"short",calca:"calc",pantalona:"pantalona",cropped:"cropped",saia:"saia",jaqueta:"jaqueta",vestido:"vestido",blusa:"blusa",camiseta:"camiseta",casaco:"casaco",manta:"manta",lenco:"lenco"};
-  if(roots[catWord])idx=idx.filter(i=>norm(P[i].n).includes(roots[catWord]));
-  else idx=idx.filter(i=>P[i].c.split(" ").includes(cat)||norm(P[i].n).includes(catWord));}
+ let idx=syn?syn.idx.slice():P.map((p,i)=>i);
  if(!cat&&!color&&!size){
   const stop=new Set(["tem","quero","procuro","procurando","algum","alguma","peca","pecas","roupa","roupas","quanto","custa","preco","valor","tamanho","tamanhos","qual","quais","mostra","mostrar","ver","uma","uns","umas","para","pra","com","sem","que","voces","loja"]);
   const toks=q.trim().split(" ").filter(t=>t.length>3&&!stop.has(t));
@@ -1343,12 +1431,26 @@ function lidyBrain(raw){
  }
  if(idx.length){
   const show=idx.slice(0,4);
-  const head=has(q,"quanto","preco","valor","custa")?"Tem sim, olha os preços:":"Tem sim! Olha o que temos:";
+  const head=(syn&&syn.note)?syn.note:(has(q,"quanto","preco","valor","custa")?"Tem sim, olha os preços:":"Tem sim! Olha o que temos:");
   return reply(head+"\n"+show.map(fmt).join("\n")+(idx.length>4?"\nE mais "+(idx.length-4)+" opções na vitrine.":"")+"\nQuer adicionar alguma na sacola?",show);
  }
  if(has(q,"tamanho","medida","serve em mim"))
   return reply("Me diz qual peça tu quer que eu te mostro os tamanhos dela. No geral, trabalhamos com P, M, G e GG em várias peças, e os vestidos longos de crepinho são tamanho único, vestem até o 44.");
- return reply("Posso te ajudar com as peças da coleção, preço, tamanho, cupom LIDY10, entrega e troca. Tenta me perguntar tipo: “tem vestido?”, “tem short M?” ou “qual o cupom?”.");
+ // Pergunta por algo específico que não existe no catálogo: dizer que não tem, sem repetir frase genérica
+ const stop2=new Set(["tem","quero","procuro","procurando","algum","alguma","peca","pecas","roupa","roupas","quanto","custa","preco","valor","tamanho","tamanhos","qual","quais","mostra","mostrar","ver","uma","uns","umas","para","pra","com","sem","que","voces","loja","vende","vendem","trabalha","trabalham"]);
+ const toks2=q.trim().split(" ").filter(t=>t.length>3&&!stop2.has(t));
+ if(toks2.length&&has(q,"tem","procuro","quero","vende","trabalha")){
+  const alt=[0,11,15];
+  return reply("Então, “"+toks2.join(" ")+"” a gente não tem no catálogo atual da Lidymodas 🙏 Somos moda feminina: vestidos, blusas, bodies, pantalonas, shorts, praia e acessórios. Olha esses destaques:\n"+alt.map(fmt).join("\n")+"\nQuer ver alguma dessas categorias?",alt);
+ }
+ fallbacks++;
+ const fb=[
+  "Hmm, essa eu não entendi direito 🙏 Me conta de outro jeitinho? Posso te mostrar peças (tipo “tem vestido?”), falar do cupom LIDY10, da entrega ou da troca.",
+  "Não peguei bem o que tu procura 😅 Tu quer ver alguma peça específica? Temos vestidos, blusas, bodies, pantalonas, shorts, biquínis e mantas/lenços.",
+  "Pra não te responder errado, essa parte a loja confirma no WhatsApp (51) 98211-5846 📲 Mas das peças eu sei tudo: quer que eu te mostre os destaques da coleção?",
+  "Desculpa, ainda não entendi 💗 Tenta me perguntar assim: “tem short M?”, “tem vestido verde?”, “qual o cupom?” ou “como funciona a entrega?”."
+ ];
+ return reply(fb[(fallbacks-1)%fb.length]+"\n"+[0,11,15].map(fmt).join("\n"),[0,11,15]);
 }
 function addMsg(text,who,items){
  const d=document.createElement('div');d.className='lidy2-msg '+who;d.textContent=text;
